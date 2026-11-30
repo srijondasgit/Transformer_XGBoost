@@ -1,0 +1,191 @@
+\pdfoutput=1
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{natbib}
+\usepackage{hyperref}
+\usepackage{url}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue
+}
+
+\title{An Attention--XGBoost Hybrid for Five-Page Document Affinity Prediction:\\
+A Synthetic Repeated-Seed Study}
+\author{Srijon Kumar Das\\
+Berhampur University\\
+\texttt{srijondas@gmail.com}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We study a small page-level attention module used to augment XGBoost for predicting document affinity in a simulated feedback-driven recommendation setting. Ten random seeds each generate 12,000 chronological interactions between 100 users and 120 five-page documents. For each seed, 70\% of interactions are used for training, 15\% for validation, and 15\% for testing. The attention module learns a softmax-weighted summary over page features from training feedback; the hybrid XGBoost models receive both the original features and this summary. Compared with XGBoost on original features, the hybrid improves mean synthetic-affinity $R^2$ by 0.0426 (95\% interval across seeds: 0.0127 to 0.0726) and mean RMSE by 0.0065 (95\% interval: 0.0019 to 0.0111 lower). Binary feedback results are inconclusive: the mean ROC-AUC difference is 0.0019 (95\% interval: $-0.0036$ to 0.0073), and the log-loss difference is $-0.0014$ (95\% interval: $-0.0033$ to 0.0006). These results characterize a deliberately learnable simulator, not human preferences or recommendation utility. They motivate evaluation on real, temporally logged interactions but do not establish that the hybrid is a better document recommender.
+\end{abstract}
+
+\noindent\textbf{Keywords:} document recommendation; XGBoost; attention; synthetic evaluation; user feedback
+
+\section{Introduction}
+
+Document recommendation systems can update user--document affinity as people search, inspect, and provide feedback. A practical scorer for short documents should be inexpensive, support incremental interaction histories, and be evaluated against user-facing outcomes rather than prediction scores alone. A five-page document also provides a natural page-level structure: a system may represent each page and combine page signals into a document representation.
+
+Gradient-boosted decision trees are a strong baseline for tabular features and nonlinear interactions \citep{chen2016xgboost}. An attention module can learn a weighted combination of page representations \citep{vaswani2017attention}. Combining these approaches is a plausible lightweight architecture: attention summarizes pages, while boosted trees score the resulting representation together with document and interaction context.
+
+This study is a controlled synthetic pilot of that hypothesis. We compare XGBoost with an attention-augmented XGBoost pipeline on continuous affinity prediction and binary feedback prediction. Our primary question is whether adding page attention improves held-out prediction under the simulator. The study is deliberately not framed as a test of whether recommendations help real users: no real PDFs, queries, or human responses are available.
+
+\paragraph{Contributions.}
+\begin{itemize}
+  \item A reproducible synthetic interaction generator for a five-page document feedback setting, with strictly prior pair-feedback features.
+  \item A matched comparison of baseline and attention-augmented XGBoost across ten random seeds, using paired test-set resampling and seed-level uncertainty intervals.
+  \item A candid analysis of what the observed regression and classification results can---and cannot---support before evaluation on real interaction logs.
+\end{itemize}
+
+\section{Related Work}
+
+XGBoost provides an efficient implementation of gradient-boosted trees and is widely used for structured prediction \citep{chen2016xgboost}. Attention mechanisms learn input-dependent weights for combining representations; the original Transformer uses attention to model token relationships \citep{vaswani2017attention}. Here, attention is much smaller: it computes a scalar score for each of five page feature vectors and pools them. It is not a Transformer and does not encode raw page text.
+
+Recommendation research emphasizes that content representation and user-interest modeling are important, and that evaluation requires interaction data. The MIND dataset, for example, contains news articles and user click logs and was proposed as a benchmark for news recommendation \citep{wu2020mind}. MIND is not a substitute for long-form PDF data or the intended product feedback. For interpretability, we use additive TreeSHAP feature contributions \citep{lundberg2017shap}; such contributions explain a fitted model's output, not causal user preference.
+
+\section{Methods}
+
+\subsection{Synthetic data}
+
+For each seed $s \in \{23,\ldots,32\}$, the generator samples 100 user topic profiles and 120 documents. Each document has five normalized page-topic vectors. An interaction samples a user--document pair and generates four page-level features: noisy semantic match, correlated lexical match, page salience, and novelty. It also supplies four context features: prior pair affinity, prior feedback count, document freshness, and document quality. The model feature matrix therefore contains 20 page-feature values and four context values.
+
+Let $m_{ip}$, $l_{ip}$, and $a_{ip}$ denote semantic match, lexical match, and salience for interaction $i$ and page $p$. The simulator defines a page score $g_{ip}=0.57m_{ip}+0.26l_{ip}+0.17a_{ip}$ and a document score $z_i=\sum_{p=1}^{5} a_{ip}g_{ip}$. Relevance probability is
+\begin{equation}
+q_i = \sigma\left(7\left[
+ z_i + 0.14(Q_i-0.65) + 0.10(F_i-0.5)
+ + 0.10(A_i-0.5) - 0.53
+\right]\right),
+\end{equation}
+where $Q_i$ is document quality, $F_i$ freshness, $A_i$ the mean of prior binary feedback for that user--document pair (0.5 before any prior feedback), and $\sigma$ is the logistic function. A binary response is sampled as $y_i \sim \mathrm{Bernoulli}(q_i)$. A continuous affinity target is $r_i=\mathrm{clip}(q_i+\epsilon_i,0.001,0.999)$, with $\epsilon_i \sim \mathcal{N}(0,0.035^2)$.
+
+User profiles and page-topic vectors are independently sampled from standard multivariate Gaussians and normalized to unit length. User and document IDs are sampled uniformly. Document quality follows $\mathrm{Beta}(5,2)$ and freshness follows $\mathrm{Uniform}(0,1)$. For each interaction, page salience follows a symmetric five-dimensional Dirichlet distribution with unit concentration per page; page novelty follows $\mathrm{Beta}(3,3)$. If $c_{ip}$ is page--user cosine similarity, semantic and lexical match are
+\begin{align}
+m_{ip} &= \mathrm{clip}\left(0.52+0.30c_{ip}+\eta^{(m)}_{ip},0.02,0.98\right), &
+\eta^{(m)}_{ip} &\sim \mathcal{N}(0,0.055^2),\\
+l_{ip} &= \mathrm{clip}\left(m_{ip}+\eta^{(l)}_{ip},0.02,0.98\right), &
+\eta^{(l)}_{ip} &\sim \mathcal{N}(0,0.13^2).
+\end{align}
+Prior feedback count is capped at ten and divided by ten for its context feature.
+
+Interactions are generated chronologically, and pair-history features for each row use only feedback from earlier rows. Consequently, during validation and testing, prior responses revealed earlier in the sequence can affect later context features. The predictive model itself is not refit during validation or testing. This is a fixed-model, evolving-history simulation, not an independent-row static holdout.
+
+\subsection{Train, validation, and test protocol}
+
+Each seed is split chronologically: the first 70\% of interactions for training, the next 15\% for validation, and the final 15\% for testing (8,400 / 1,800 / 1,800 rows). Validation selects the XGBoost iteration using early stopping with patience 12 and a maximum of 80 rounds. The final test predictions use the selected iteration. Attention is fit on the training portion only for 35 epochs; validation loss is recorded but does not select an attention checkpoint. The attention representation is frozen for validation and test.
+
+\subsection{Models}
+
+\paragraph{XGBoost-only baseline.}
+The baseline receives the 24 original page and context features. A binary-logistic XGBoost classifier predicts $y_i$; a squared-error XGBoost regressor predicts $r_i$.
+
+\paragraph{Attention plus XGBoost.}
+Each page is represented by its four generated features $x_{ip}\in\mathbb{R}^4$. A learned vector $u\in\mathbb{R}^4$ scores each page:
+\begin{equation}
+\alpha_{ip}=\frac{\exp(u^\top x_{ip})}{\sum_{j=1}^{5}\exp(u^\top x_{ij})},
+\qquad
+h_i=\sum_{p=1}^{5}\alpha_{ip}x_{ip}.
+\end{equation}
+The attention parameters are trained with binary cross-entropy on the training labels, with a linear sigmoid head over $h_i$ concatenated with context features. For the hybrid comparison, the resulting four-dimensional $h_i$ is appended to the same 24 original features. The auxiliary sigmoid score is not included in the XGBoost hybrid. Separate classifier and regressor boosters use the same objectives and settings as the baseline.
+
+The attention layer uses minibatches of 256, learning rate 0.16, and 35 epochs, without a validation-selected checkpoint. Both XGBoost configurations use maximum depth 4, learning rate 0.06, row subsampling 0.85, column subsampling 0.9, histogram tree construction, and four CPU threads. Classification is optimized with binary logistic loss and regression with squared error; early stopping uses the corresponding validation log loss or RMSE. The seed controls data generation, attention initialization, and XGBoost stochasticity. Thus, differences across seeds include both simulated-dataset and model-randomness variation.
+
+\subsection{Metrics and statistical analysis}
+
+Continuous affinity is evaluated with coefficient of determination ($R^2$) and root mean squared error (RMSE). Binary feedback is evaluated with ROC AUC, log loss, precision--recall AUC, and mean predicted probability. The primary comparison metrics are $R^2$, RMSE, ROC AUC, and log loss.
+
+Within each seed, paired bootstrap resampling draws 1,000 resamples of the 1,800 test interaction rows; both models are evaluated on each identical resample. For each metric we calculate the hybrid-minus-baseline difference. We then calculate a two-sided 95\% Student-$t$ interval for the mean of the ten seed-level paired differences (9 degrees of freedom). Positive differences favor the hybrid for $R^2$ and ROC AUC; negative differences favor the hybrid for RMSE and log loss. The four intervals are exploratory and are not adjusted for multiple comparisons. Row-level bootstrap intervals do not account for dependence among interactions from the same user or for sequential dependence introduced by the evolving-history feature.
+
+Training time is measured with a wall-clock timer in the experiment process. It depends on hardware and software versions and excludes PDF parsing, embedding, retrieval, and feature construction. TreeSHAP contributions are calculated for the hybrid classifier on the seed-23 test set \citep{lundberg2017shap}.
+
+\section{Results}
+
+Table~\ref{tab:main} reports mean performance over ten seeds and the mean paired difference with its seed-level 95\% interval. Each seed contributes 1,800 test interactions; there are 18,000 test interactions across runs, but the inference unit for the reported intervals is the seed, not the pooled interaction.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Mean test metrics and paired hybrid-minus-baseline differences over ten synthetic seeds. Intervals are 95\% $t$ intervals across seeds.}
+\label{tab:main}
+\begin{tabularx}{\linewidth}{lrr>{\centering\arraybackslash}Xc}
+\toprule
+Metric & XGBoost & Hybrid & \shortstack{Paired difference\\(95\% CI)} & \shortstack{Seeds favoring\\hybrid} \\
+\midrule
+Affinity $R^2$ & 0.7540 & 0.7966 & \shortstack{$+0.0426$\\($+0.0127,+0.0726$)} & 7/10 \\
+Affinity RMSE & 0.0690 & 0.0625 & \shortstack{$-0.0065$\\($-0.0111,-0.0019$)} & 7/10 \\
+Feedback ROC AUC & 0.6280 & 0.6298 & \shortstack{$+0.0019$\\($-0.0036,+0.0073$)} & 6/10 \\
+Feedback log loss & 0.6620 & 0.6607 & \shortstack{$-0.0014$\\($-0.0033,+0.0006$)} & 7/10 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+For continuous affinity, the mean differences favor the hybrid and the intervals exclude zero. The hybrid has a mean $R^2$ gain of 0.0426 and mean RMSE reduction of 0.0065; it performs better on these metrics in seven of ten seeds. Binary prediction shows much smaller differences. The ROC-AUC and log-loss intervals both include zero, so these runs do not establish a consistent classification benefit. The results are conditional on this simulator and should not be read as a claim about actual human feedback.
+
+\subsection{Training dynamics and computation}
+
+For seed 23, attention binary cross-entropy decreased from 0.6887 to 0.6779 on training and from 0.6842 to 0.6709 on validation; the minimum validation loss was 0.6694 at epoch 34. XGBoost selected classification rounds 46 and 56 for the baseline and hybrid respectively. Regression validation RMSE reached its minimum at the maximum of 80 rounds for both models. Figure~\ref{fig:loss} shows the attention and booster loss curves for this illustrative seed.
+
+Across seeds, mean attention training took 0.00964 seconds per epoch, and mean measured XGBoost training-loop wall time was 1.204 seconds per seed. The measurements were made on Windows with Python 3.12.10 and XGBoost 3.4.1. These timings are not hardware-independent and do not include document ingestion or embedding.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.48\linewidth]{figures/attention_loss.png}
+\includegraphics[width=0.48\linewidth]{figures/xgboost_training_validation_losses.png}
+\caption{Training and validation loss for illustrative seed 23: attention binary cross-entropy (left); XGBoost classification log loss and affinity RMSE (right).}
+\label{fig:loss}
+\end{figure}
+
+\subsection{Prediction diagnostics and qualitative explanation}
+
+Figure~\ref{fig:diagnostics} shows synthetic affinity predictions and residuals, as well as binary-feedback ROC curves and predicted-probability distributions, for seed 23. These plots diagnose the simulator task and are not measures of ranking quality.
+
+For a near-uncertain hybrid prediction in seed 23, the predicted feedback probability is 0.5000 and the TreeSHAP expected log-odds is $-0.1624$. The largest listed local contributions include attention-pooled semantic match (feature value 0.6277; contribution $+0.2140$ log-odds), attention-pooled lexical match (0.7399; $+0.1445$), document quality (0.6175; $-0.1299$), and attention-pooled page salience (0.1917; $-0.0898$). These are associations in the fitted tree model and do not establish causal explanations of preference.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.48\linewidth]{figures/affinity_predictions_and_residuals.png}
+\includegraphics[width=0.48\linewidth]{figures/roc_and_probability_distribution.png}
+\caption{Held-out diagnostics for illustrative seed 23. Left: true versus predicted synthetic affinity and residual distribution. Right: ROC curves for the simulated binary feedback target and score distributions.}
+\label{fig:diagnostics}
+\end{figure}
+
+\section{Discussion}
+
+The repeated-seed results suggest that the attention summary helps the model recover the simulator's continuous affinity target. This finding is plausible because the simulator's latent score combines page-level signals, which the attention representation can summarize. It is also a limitation: the synthetic target and supplied features are intentionally related, and the simulator does not represent the text and behavior distributions encountered in a deployed recommender.
+
+For binary feedback, the small mean differences and intervals spanning zero do not support a reliable predictive advantage. Further, neither ROC AUC nor affinity RMSE directly measures whether recommended documents are useful or well-ranked. A deployed system would need candidate-generation and ranking evaluation, including metrics such as NDCG@k and Recall@k, plus calibration and online user-utility assessment. Since the current experiment does not rank candidate documents, it cannot establish a recommendation-quality benefit.
+
+The attention component is small, but its net operational cost should be judged in a complete pipeline. At only five pages, simple aggregation or a hand-engineered summary may be preferable unless the attention representation produces a robust gain on real feedback. SHAP may help diagnose tree outputs, but attention weights and SHAP values should not be presented as causal reasons for a recommendation.
+
+\section{Limitations}
+
+The study is entirely synthetic. It has no real document text, PDF parsing, query distribution, user study, or human feedback. The ten seeds vary random draws and model initialization under one fixed data-generating process; they are not ten external datasets or user populations. The simulator makes the feature-target relationship known by construction, so the results measure recovery of that process. The chronological protocol allows past feedback to enter later interaction features while keeping the fitted model fixed; it does not model exposure bias or online model updates.
+
+The paired bootstrap resamples interactions rather than users, and therefore ignores within-user dependence. The seed-level intervals are based on only ten simulator runs, are unadjusted across the four primary outcomes, and quantify simulation variability rather than real-world uncertainty. Only one set of model hyperparameters and one attention architecture are tested. The paper's example training curves and SHAP explanation use seed 23. Finally, this is a prediction study rather than a recommendation experiment: it reports no ranking metric, user utility, or controlled online outcome.
+
+\section{Conclusion}
+
+In this synthetic repeated-seed comparison, adding a page-attention summary improves mean continuous affinity prediction, while binary-feedback classification differences remain inconclusive. The evidence supports only a conditional conclusion about the chosen simulator. It does not show that attention-plus-XGBoost is a better document recommendation engine for people. The next step is a pre-registered or otherwise carefully specified evaluation on consented real interactions, with time-based and user-aware splits, ranking metrics, calibration, and a controlled study of user outcomes. Until then, XGBoost alone remains the simpler baseline and the hybrid is a candidate for real-data testing, not deployment.
+
+\section*{Data and code availability}
+All observations in this study are simulated. The experiment code, dependency list, per-seed metrics, and generated outputs are included in the accompanying project files. No real user data were used. A public archival code URL should be added before submission if the authors make the implementation publicly available.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
