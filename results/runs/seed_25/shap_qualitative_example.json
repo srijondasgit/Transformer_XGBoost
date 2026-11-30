@@ -1,0 +1,47 @@
+{
+  "test_row": 1382,
+  "predicted_probability": 0.49996840953826904,
+  "base_value_log_odds": -0.24058394134044647,
+  "top_contributions": [
+    {
+      "feature": "document_freshness",
+      "value": 0.15796419978141785,
+      "feature_value": 0.8019136190414429
+    },
+    {
+      "feature": "document_quality",
+      "value": 0.06821093708276749,
+      "feature_value": 0.7761639952659607
+    },
+    {
+      "feature": "attention_pooled_semantic_match",
+      "value": -0.054314207285642624,
+      "feature_value": 0.5161641473529464
+    },
+    {
+      "feature": "attention_pooled_lexical_match",
+      "value": 0.03742428496479988,
+      "feature_value": 0.5318642324784909
+    },
+    {
+      "feature": "page_1_semantic_match",
+      "value": 0.03046092763543129,
+      "feature_value": 0.6554314494132996
+    },
+    {
+      "feature": "page_3_lexical_match",
+      "value": 0.026603491976857185,
+      "feature_value": 0.5164951086044312
+    },
+    {
+      "feature": "page_2_novelty",
+      "value": 0.023417338728904724,
+      "feature_value": 0.42221176624298096
+    },
+    {
+      "feature": "prior_pair_affinity",
+      "value": 0.023252079263329506,
+      "feature_value": 0.5
+    }
+  ]
+}

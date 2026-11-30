@@ -1,0 +1,47 @@
+{
+  "test_row": 199,
+  "predicted_probability": 0.5000941157341003,
+  "base_value_log_odds": -0.30975615978240967,
+  "top_contributions": [
+    {
+      "feature": "document_quality",
+      "value": 0.19111937284469604,
+      "feature_value": 0.9672538042068481
+    },
+    {
+      "feature": "document_freshness",
+      "value": 0.10398323833942413,
+      "feature_value": 0.6598686575889587
+    },
+    {
+      "feature": "attention_pooled_semantic_match",
+      "value": -0.06509323418140411,
+      "feature_value": 0.513493980538844
+    },
+    {
+      "feature": "attention_pooled_page_salience",
+      "value": 0.05009305104613304,
+      "feature_value": 0.20025836342748618
+    },
+    {
+      "feature": "page_4_semantic_match",
+      "value": 0.03723640739917755,
+      "feature_value": 0.6806380152702332
+    },
+    {
+      "feature": "page_5_novelty",
+      "value": 0.03079909086227417,
+      "feature_value": 0.8226544857025146
+    },
+    {
+      "feature": "page_4_page_salience",
+      "value": -0.029862849041819572,
+      "feature_value": 0.37374672293663025
+    },
+    {
+      "feature": "page_3_page_salience",
+      "value": 0.026568163186311722,
+      "feature_value": 0.09884445369243622
+    }
+  ]
+}

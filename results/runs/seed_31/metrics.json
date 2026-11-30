@@ -1,0 +1,141 @@
+{
+  "experiment": {
+    "seed": 31,
+    "synthetic": true,
+    "interactions": 12000,
+    "users": 100,
+    "documents": 120,
+    "pages_per_document": 5,
+    "split": {
+      "train": 8400,
+      "validation": 1800,
+      "test": 1800,
+      "method": "chronological"
+    },
+    "attention_epochs": 35,
+    "xgboost_rounds": 80,
+    "xgboost_version": "3.4.1"
+  },
+  "models": {
+    "xgboost_only": {
+      "binary_feedback": {
+        "log_loss": 0.6612811088562012,
+        "roc_auc": 0.6194764866391735,
+        "pr_auc": 0.5211833844428497,
+        "mean_predictability_probability": 0.4303153455257416,
+        "mean_observed_positive_rate": 0.42388888888888887,
+        "log_loss_95pct_bootstrap_ci": [
+          0.6509694442152977,
+          0.6734465926885604
+        ],
+        "roc_auc_95pct_bootstrap_ci": [
+          0.5902584597269522,
+          0.6440462177799269
+        ]
+      },
+      "affinity_regression": {
+        "rmse": 0.06916129926541183,
+        "r2": 0.7586706876754761,
+        "rmse_95pct_bootstrap_ci": [
+          0.06689864029313375,
+          0.0713915680313804
+        ],
+        "r2_95pct_bootstrap_ci": [
+          0.7453282177448273,
+          0.7711506351828575
+        ]
+      }
+    },
+    "attention_plus_xgboost": {
+      "binary_feedback": {
+        "log_loss": 0.6579281687736511,
+        "roc_auc": 0.6294192214410205,
+        "pr_auc": 0.5264897544508084,
+        "mean_predictability_probability": 0.4331417381763458,
+        "mean_observed_positive_rate": 0.42388888888888887,
+        "log_loss_95pct_bootstrap_ci": [
+          0.646698622405529,
+          0.6716215759515762
+        ],
+        "roc_auc_95pct_bootstrap_ci": [
+          0.599967812426384,
+          0.6543454127722322
+        ]
+      },
+      "affinity_regression": {
+        "rmse": 0.05657141872360131,
+        "r2": 0.8385351896286011,
+        "rmse_95pct_bootstrap_ci": [
+          0.05470658185129809,
+          0.05862363777530152
+        ],
+        "r2_95pct_bootstrap_ci": [
+          0.8257392823696137,
+          0.8490409299731254
+        ]
+      }
+    }
+  },
+  "attention_training": {
+    "total_seconds": 0.3479967001185287,
+    "mean_seconds_per_epoch": 0.009942762860529392,
+    "epochs": 35
+  },
+  "xgboost_training": {
+    "xgboost_only": {
+      "classification_total_seconds": 0.2541756999853533,
+      "classification_mean_seconds_per_round": 0.003530218055352129,
+      "classification_selected_round": 60,
+      "regression_total_seconds": 0.28314299997873604,
+      "regression_mean_seconds_per_round": 0.0035392874997342005,
+      "regression_selected_round": 80
+    },
+    "attention_plus_xgboost": {
+      "classification_total_seconds": 0.2571427999937441,
+      "classification_mean_seconds_per_round": 0.003522504109503344,
+      "classification_selected_round": 61,
+      "regression_total_seconds": 0.3046719999983907,
+      "regression_mean_seconds_per_round": 0.0038083999999798833,
+      "regression_selected_round": 80
+    }
+  },
+  "total_xgboost_wall_seconds": 1.181592000008095,
+  "paired_test_differences": {
+    "affinity_r2": {
+      "hybrid_minus_xgboost": 0.079864501953125,
+      "paired_bootstrap_95pct_ci": [
+        0.06869136840105057,
+        0.09130048304796219
+      ],
+      "bootstrap_resamples": 1000,
+      "favors_hybrid": true
+    },
+    "affinity_rmse": {
+      "hybrid_minus_xgboost": -0.012589880541810518,
+      "paired_bootstrap_95pct_ci": [
+        -0.014426425025317224,
+        -0.010677157332824433
+      ],
+      "bootstrap_resamples": 1000,
+      "favors_hybrid": true
+    },
+    "feedback_roc_auc": {
+      "hybrid_minus_xgboost": 0.00994273480184693,
+      "paired_bootstrap_95pct_ci": [
+        -0.0039937396904316325,
+        0.02302040141249586
+      ],
+      "bootstrap_resamples": 1000,
+      "favors_hybrid": true
+    },
+    "feedback_log_loss": {
+      "hybrid_minus_xgboost": -0.003352940082550049,
+      "paired_bootstrap_95pct_ci": [
+        -0.008769381046295165,
+        0.002081024646759031
+      ],
+      "bootstrap_resamples": 1000,
+      "favors_hybrid": true
+    }
+  }
+}

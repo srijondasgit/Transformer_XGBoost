@@ -1,0 +1,6 @@
+Synthetic pilot results (not human or production evidence)
+Test interactions: 1800
+Test positive rate: 0.424
+xgboost_only: affinity R2=0.759, RMSE=0.069, AUC=0.619, log loss=0.661, mean predicted probability=0.430
+attention_plus_xgboost: affinity R2=0.839, RMSE=0.057, AUC=0.629, log loss=0.658, mean predicted probability=0.433
+Attention: 0.35s total, 0.0099s/epoch
